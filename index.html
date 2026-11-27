@@ -1,0 +1,1009 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Guru Employee Management — Production Admin Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- =========================================================
+       SESSION VALIDATION BOOT OVERLAY
+       ========================================================= -->
+  <div id="auth-boot-screen" class="auth-boot-screen">
+    <div class="auth-boot-card glass-panel">
+      <div class="spinner-ring"></div>
+      <h3>Verifying Admin Session</h3>
+      <p>Validating 12-hour JWT token with AWS Lambda (ap-south-1)…</p>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       ADMIN LOGIN SCREEN (12-HOUR JWT GUARD)
+       ========================================================= -->
+  <div id="login-screen" class="login-screen hidden">
+    <div class="login-backdrop-glow"></div>
+    <div class="login-card glass-panel">
+      <div class="login-brand">
+        <div class="brand-logo-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+            <path d="M2 17l10 5 10-5"/>
+            <path d="M2 12l10 5 10-5"/>
+          </svg>
+        </div>
+        <div>
+          <span class="brand-badge">AWS AP-SOUTH-1 &bull; PRODUCTION</span>
+          <h1>Guru Employee Management</h1>
+          <p>Sign in with your administrator credentials to access the portal.</p>
+        </div>
+      </div>
+
+      <div id="login-error-alert" class="login-error-alert hidden" role="alert"></div>
+
+      <form id="login-form" class="login-form" autocomplete="on">
+        <div class="form-group">
+          <label for="login-mobile">Admin Mobile Number</label>
+          <div class="input-with-icon">
+            <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect>
+              <line x1="12" y1="18" x2="12.01" y2="18"></line>
+            </svg>
+            <input
+              type="tel"
+              id="login-mobile"
+              placeholder="Enter 10-digit mobile number"
+              required
+              pattern="[0-9]{10,15}"
+              inputmode="numeric"
+              autocomplete="username"
+            />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="login-password">Admin Password</label>
+          <div class="input-with-icon">
+            <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            </svg>
+            <input
+              type="password"
+              id="login-password"
+              placeholder="Enter admin password"
+              required
+              autocomplete="current-password"
+            />
+          </div>
+        </div>
+
+        <div class="login-actions">
+          <button type="submit" id="login-submit-btn" class="btn btn-primary btn-block">
+            <span id="login-submit-label">Sign In to Admin Portal</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="btn-icon-right">
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+              <polyline points="12 5 19 12 12 19"></polyline>
+            </svg>
+          </button>
+        </div>
+      </form>
+
+      <div class="login-footer">
+        <span class="status-dot online"></span>
+        <span>Connected to Live AWS Lambda &bull; 12-Hour JWT Guard</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MAIN ADMIN PORTAL APPLICATION SHELL
+       ========================================================= -->
+  <div id="app-shell" class="app-shell hidden">
+    <!-- Collapsible Left Sidebar -->
+    <aside id="sidebar" class="sidebar glass-sidebar">
+      <div class="sidebar-header">
+        <div class="brand-wrapper">
+          <div class="brand-logo-icon sm">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+              <path d="M2 17l10 5 10-5"/>
+              <path d="M2 12l10 5 10-5"/>
+            </svg>
+          </div>
+          <div class="brand-text">
+            <span class="brand-title">GURU ADMIN</span>
+            <span class="brand-subtitle">Workforce Ops v1.0</span>
+          </div>
+        </div>
+        <button id="sidebar-collapse-btn" class="icon-btn sidebar-toggle-desktop" title="Toggle Sidebar" aria-label="Toggle Sidebar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+        </button>
+      </div>
+
+      <nav class="sidebar-nav" aria-label="Main Navigation">
+        <div class="nav-section-label">OPERATIONS</div>
+        <button class="nav-item active" data-tab="dashboard" title="Dashboard Overview">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="7" height="9" rx="1"></rect>
+            <rect x="14" y="3" width="7" height="5" rx="1"></rect>
+            <rect x="14" y="12" width="7" height="9" rx="1"></rect>
+            <rect x="3" y="16" width="7" height="5" rx="1"></rect>
+          </svg>
+          <span class="nav-label">Dashboard Overview</span>
+        </button>
+
+        <button class="nav-item" data-tab="work-entries" title="Work Entries">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="16" y1="13" x2="8" y2="13"></line>
+            <line x1="16" y1="17" x2="8" y2="17"></line>
+            <polyline points="10 9 9 9 8 9"></polyline>
+          </svg>
+          <span class="nav-label">Work Entries</span>
+          <span id="nav-badge-work" class="nav-badge amber">0</span>
+        </button>
+
+        <button class="nav-item" data-tab="attendance" title="Attendance Approvals">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polyline points="12 6 12 12 16 14"></polyline>
+          </svg>
+          <span class="nav-label">Attendance Approvals</span>
+          <span id="nav-badge-attendance" class="nav-badge amber">0</span>
+        </button>
+
+        <div class="nav-section-label">DIRECTORY</div>
+        <button class="nav-item" data-tab="users" title="User Management">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+            <circle cx="9" cy="7" r="4"></circle>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+          </svg>
+          <span class="nav-label">User Management</span>
+          <span id="nav-badge-users" class="nav-badge neutral">0</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="api-mode-box">
+          <div class="api-mode-header">
+            <span class="status-dot online"></span>
+            <span class="api-mode-title">AWS Lambda Live</span>
+          </div>
+          <p class="api-mode-desc">11 Endpoints &bull; ap-south-1</p>
+          <div id="session-expiry-pill" class="session-expiry-pill mono" title="12-Hour JWT Session Expiry">
+            JWT Valid
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Mobile Sidebar Overlay -->
+    <div id="sidebar-backdrop" class="sidebar-backdrop hidden"></div>
+
+    <!-- Main Content Area -->
+    <div class="main-wrapper">
+      <!-- Top Header -->
+      <header class="topbar glass-topbar">
+        <div class="topbar-left">
+          <button id="mobile-menu-btn" class="icon-btn mobile-only" aria-label="Open Navigation">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="3" y1="12" x2="21" y2="12"></line>
+              <line x1="3" y1="6" x2="21" y2="6"></line>
+              <line x1="3" y1="18" x2="21" y2="18"></line>
+            </svg>
+          </button>
+          <div>
+            <h2 id="page-title" class="page-title">Dashboard Overview</h2>
+            <p id="page-subtitle" class="page-subtitle">Real-time field workforce metrics, attendance &amp; work logs</p>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <!-- Global Refresh Button -->
+          <button id="global-refresh-btn" class="btn btn-outline btn-sm" title="Refresh active view">
+            <svg id="refresh-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="icon-sm">
+              <polyline points="23 4 23 10 17 10"></polyline>
+              <polyline points="1 20 1 14 7 14"></polyline>
+              <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+            </svg>
+            <span class="hide-sm">Refresh</span>
+          </button>
+
+          <!-- Theme Toggle -->
+          <button id="theme-toggle-btn" class="icon-btn" title="Switch Dark / Light Theme" aria-label="Toggle Theme">
+            <svg id="theme-icon-sun" class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="5"></circle>
+              <line x1="12" y1="1" x2="12" y2="3"></line>
+              <line x1="12" y1="21" x2="12" y2="23"></line>
+              <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+              <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+              <line x1="1" y1="12" x2="3" y2="12"></line>
+              <line x1="21" y1="12" x2="23" y2="12"></line>
+              <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+              <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+            </svg>
+            <svg id="theme-icon-moon" class="icon-sm hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+          </button>
+
+          <!-- Admin Profile Badge -->
+          <div class="admin-profile-pill">
+            <div class="admin-avatar" id="admin-avatar">AD</div>
+            <div class="admin-meta">
+              <span id="admin-name-display" class="admin-name">Admin</span>
+              <span id="admin-mobile-display" class="admin-mobile">—</span>
+            </div>
+          </div>
+
+          <!-- Logout Button -->
+          <button id="logout-btn" class="btn btn-danger-ghost btn-sm" title="Sign Out">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="icon-sm">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+              <polyline points="16 17 21 12 16 7"></polyline>
+              <line x1="21" y1="12" x2="9" y2="12"></line>
+            </svg>
+            <span class="hide-sm">Logout</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Workspace Content Views -->
+      <main class="content-area">
+        <!-- ==========================================
+             TAB 1: DASHBOARD OVERVIEW
+             ========================================== -->
+        <section id="tab-dashboard" class="tab-view active">
+          <!-- Summary KPI Cards -->
+          <div class="kpi-grid">
+            <div class="kpi-card glass-panel clickable" data-goto-tab="users">
+              <div class="kpi-icon-wrap blue">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                  <circle cx="9" cy="7" r="4"></circle>
+                  <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                  <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                </svg>
+              </div>
+              <div class="kpi-content">
+                <span class="kpi-label">Total Users</span>
+                <div class="kpi-value" id="kpi-total-users">—</div>
+                <div class="kpi-sub">
+                  <span class="pill-inline emerald"><strong id="kpi-active-users">0</strong> Active</span>
+                  <span class="pill-inline neutral"><strong id="kpi-inactive-users">0</strong> Inactive</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="kpi-card glass-panel clickable" data-goto-tab="attendance">
+              <div class="kpi-icon-wrap emerald">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                  <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                </svg>
+              </div>
+              <div class="kpi-content">
+                <span class="kpi-label">Today's Attendance Check-ins</span>
+                <div class="kpi-value" id="kpi-today-checkins">—</div>
+                <div class="kpi-sub">
+                  <span id="kpi-today-date-label">Date: —</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="kpi-card glass-panel clickable" data-goto-tab="attendance">
+              <div class="kpi-icon-wrap amber">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <polyline points="12 6 12 12 16 14"></polyline>
+                </svg>
+              </div>
+              <div class="kpi-content">
+                <span class="kpi-label">Pending Attendance Approvals</span>
+                <div class="kpi-value" id="kpi-pending-attendance">—</div>
+                <div class="kpi-sub">
+                  <span class="link-hint">Review attendance logs &rarr;</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="kpi-card glass-panel clickable" data-goto-tab="work-entries">
+              <div class="kpi-icon-wrap purple">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                  <polyline points="14 2 14 8 20 8"></polyline>
+                  <line x1="12" y1="18" x2="12" y2="12"></line>
+                  <line x1="9" y1="15" x2="15" y2="15"></line>
+                </svg>
+              </div>
+              <div class="kpi-content">
+                <span class="kpi-label">Pending Work Entry Approvals</span>
+                <div class="kpi-value" id="kpi-pending-work">—</div>
+                <div class="kpi-sub">
+                  <span class="link-hint">Inspect field submissions &rarr;</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick Action Split Panels -->
+          <div class="dashboard-tables-grid">
+            <!-- Latest 5 Pending Work Entries -->
+            <div class="panel-card glass-panel">
+              <div class="panel-header">
+                <div>
+                  <h3 class="panel-title">Latest Pending Work Entries</h3>
+                  <p class="panel-subtitle">Latest 5 field submissions awaiting supervisor approval</p>
+                </div>
+                <button class="btn btn-outline btn-xs" data-goto-tab="work-entries">View All</button>
+              </div>
+              <div class="table-responsive">
+                <table class="data-table compact">
+                  <thead>
+                    <tr>
+                      <th>Employee / Date</th>
+                      <th>Description &amp; Location</th>
+                      <th>Photos</th>
+                      <th class="text-right">Quick Action</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dash-pending-work-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Latest 5 Pending Attendance Records -->
+            <div class="panel-card glass-panel">
+              <div class="panel-header">
+                <div>
+                  <h3 class="panel-title">Latest Pending Attendance</h3>
+                  <p class="panel-subtitle">Latest 5 check-in/out logs awaiting approval</p>
+                </div>
+                <button class="btn btn-outline btn-xs" data-goto-tab="attendance">View All</button>
+              </div>
+              <div class="table-responsive">
+                <table class="data-table compact">
+                  <thead>
+                    <tr>
+                      <th>Employee / Date</th>
+                      <th>Check-In / Out</th>
+                      <th>Hours</th>
+                      <th class="text-right">Quick Action</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dash-pending-attendance-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==========================================
+             TAB 2: WORK ENTRIES MANAGEMENT
+             ========================================== -->
+        <section id="tab-work-entries" class="tab-view">
+          <!-- Filter & Action Toolbar -->
+          <div class="filter-bar glass-panel">
+            <div class="filter-controls">
+              <div class="filter-field">
+                <label for="filter-work-approval">Approval Status</label>
+                <select id="filter-work-approval">
+                  <option value="">All Statuses</option>
+                  <option value="pending">pending</option>
+                  <option value="approved">approved</option>
+                  <option value="rejected">rejected</option>
+                </select>
+              </div>
+
+              <div class="filter-field">
+                <label for="filter-work-date">Work Date</label>
+                <input type="date" id="filter-work-date" />
+              </div>
+
+              <div class="filter-field">
+                <label for="filter-work-mobile">Employee Mobile</label>
+                <div class="input-with-icon sm">
+                  <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                  </svg>
+                  <input type="text" id="filter-work-mobile" placeholder="e.g. 9876543211" inputmode="numeric" />
+                </div>
+              </div>
+
+              <div class="filter-buttons">
+                <button id="apply-work-filters-btn" class="btn btn-primary btn-sm">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="icon-xs">
+                    <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+                  </svg>
+                  <span>Apply Filters</span>
+                </button>
+                <button id="clear-work-filters-btn" class="btn btn-ghost btn-sm">Clear Filters</button>
+              </div>
+            </div>
+
+            <div class="toolbar-actions">
+              <div class="view-mode-switch" role="group" aria-label="View Mode">
+                <button id="work-view-table-btn" class="icon-btn active" title="Table View">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="icon-sm">
+                    <line x1="8" y1="6" x2="21" y2="6"></line>
+                    <line x1="8" y1="12" x2="21" y2="12"></line>
+                    <line x1="8" y1="18" x2="21" y2="18"></line>
+                    <line x1="3" y1="6" x2="3.01" y2="6"></line>
+                    <line x1="3" y1="12" x2="3.01" y2="12"></line>
+                    <line x1="3" y1="18" x2="3.01" y2="18"></line>
+                  </svg>
+                </button>
+                <button id="work-view-grid-btn" class="icon-btn" title="Card Grid View">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="icon-sm">
+                    <rect x="3" y="3" width="7" height="7"></rect>
+                    <rect x="14" y="3" width="7" height="7"></rect>
+                    <rect x="14" y="14" width="7" height="7"></rect>
+                    <rect x="3" y="14" width="7" height="7"></rect>
+                  </svg>
+                </button>
+              </div>
+              <button id="export-work-csv-btn" class="btn btn-outline btn-sm">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="icon-xs">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="7 10 12 15 17 10"></polyline>
+                  <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+                <span>Export CSV</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Work Entries Table View -->
+          <div id="work-table-container" class="panel-card glass-panel">
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Work ID</th>
+                    <th>Employee (Name &amp; Mobile)</th>
+                    <th>Work Date &amp; Created</th>
+                    <th>Work Description</th>
+                    <th>GPS Map Link</th>
+                    <th>S3 Site Photos</th>
+                    <th>Status</th>
+                    <th class="text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="work-entries-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Work Entries Card Grid View -->
+          <div id="work-grid-container" class="work-cards-grid hidden"></div>
+
+          <!-- Cursor Pagination Bar -->
+          <div class="pagination-bar glass-panel">
+            <div class="pagination-info">
+              <span>Showing <strong id="work-count-label">0</strong> records on Page <strong id="work-page-num">1</strong></span>
+            </div>
+            <div class="pagination-controls">
+              <div class="page-size-box">
+                <label for="work-limit-select">Rows per page:</label>
+                <select id="work-limit-select">
+                  <option value="10">10</option>
+                  <option value="20" selected>20</option>
+                  <option value="50">50</option>
+                </select>
+              </div>
+              <div class="page-nav-buttons">
+                <button id="work-prev-btn" class="btn btn-outline btn-sm" disabled>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="icon-xs">
+                    <polyline points="15 18 9 12 15 6"></polyline>
+                  </svg>
+                  <span>Previous Page</span>
+                </button>
+                <button id="work-next-btn" class="btn btn-outline btn-sm" disabled>
+                  <span>Next Page</span>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="icon-xs">
+                    <polyline points="9 18 15 12 9 6"></polyline>
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==========================================
+             TAB 3: ATTENDANCE APPROVALS
+             ========================================== -->
+        <section id="tab-attendance" class="tab-view">
+          <!-- Filter Bar -->
+          <div class="filter-bar glass-panel">
+            <div class="filter-controls">
+              <div class="filter-field">
+                <label for="filter-att-status">Approval Status</label>
+                <select id="filter-att-status">
+                  <option value="">All Statuses</option>
+                  <option value="pending">pending</option>
+                  <option value="approved">approved</option>
+                  <option value="rejected">rejected</option>
+                </select>
+              </div>
+
+              <div class="filter-field">
+                <label for="filter-att-date">Attendance Date</label>
+                <input type="date" id="filter-att-date" />
+              </div>
+
+              <div class="filter-field">
+                <label for="filter-att-mobile">Employee Mobile</label>
+                <div class="input-with-icon sm">
+                  <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                  </svg>
+                  <input type="text" id="filter-att-mobile" placeholder="e.g. 9876543211" inputmode="numeric" />
+                </div>
+              </div>
+
+              <div class="filter-buttons">
+                <button id="apply-att-filters-btn" class="btn btn-primary btn-sm">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="icon-xs">
+                    <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+                  </svg>
+                  <span>Apply Filters</span>
+                </button>
+                <button id="clear-att-filters-btn" class="btn btn-ghost btn-sm">Clear Filters</button>
+              </div>
+            </div>
+
+            <div class="toolbar-actions">
+              <button id="export-att-csv-btn" class="btn btn-outline btn-sm">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="icon-xs">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="7 10 12 15 17 10"></polyline>
+                  <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+                <span>Export CSV</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Attendance Table -->
+          <div class="panel-card glass-panel">
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Record ID</th>
+                    <th>Employee (Name &amp; Mobile)</th>
+                    <th>Attendance Date</th>
+                    <th>Check-In &amp; GPS Pin</th>
+                    <th>Check-Out &amp; GPS Pin</th>
+                    <th>Working Hours</th>
+                    <th>Approval Status</th>
+                    <th class="text-right">One-Click Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="attendance-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Cursor Pagination Bar -->
+          <div class="pagination-bar glass-panel">
+            <div class="pagination-info">
+              <span>Showing <strong id="att-count-label">0</strong> records on Page <strong id="att-page-num">1</strong></span>
+            </div>
+            <div class="pagination-controls">
+              <div class="page-size-box">
+                <label for="att-limit-select">Rows per page:</label>
+                <select id="att-limit-select">
+                  <option value="10">10</option>
+                  <option value="20" selected>20</option>
+                  <option value="50">50</option>
+                </select>
+              </div>
+              <div class="page-nav-buttons">
+                <button id="att-prev-btn" class="btn btn-outline btn-sm" disabled>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="icon-xs">
+                    <polyline points="15 18 9 12 15 6"></polyline>
+                  </svg>
+                  <span>Previous Page</span>
+                </button>
+                <button id="att-next-btn" class="btn btn-outline btn-sm" disabled>
+                  <span>Next Page</span>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="icon-xs">
+                    <polyline points="9 18 15 12 9 6"></polyline>
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==========================================
+             TAB 4: USER MANAGEMENT
+             ========================================== -->
+        <section id="tab-users" class="tab-view">
+          <!-- Filter Bar -->
+          <div class="filter-bar glass-panel">
+            <div class="filter-controls">
+              <div class="filter-field">
+                <label for="filter-user-dept">Department</label>
+                <input type="text" id="filter-user-dept" list="department-suggestions" placeholder="All Departments (e.g. Sales)" />
+                <datalist id="department-suggestions">
+                  <option value="Sales"></option>
+                  <option value="Operations"></option>
+                  <option value="Engineering"></option>
+                  <option value="Electrical"></option>
+                  <option value="Management"></option>
+                  <option value="Field Support"></option>
+                </datalist>
+              </div>
+
+              <div class="filter-field">
+                <label for="filter-user-active">Account Status</label>
+                <select id="filter-user-active">
+                  <option value="">All</option>
+                  <option value="true">Active (true)</option>
+                  <option value="false">Inactive (false)</option>
+                </select>
+              </div>
+
+              <div class="filter-field">
+                <label for="filter-user-access">Access Role</label>
+                <select id="filter-user-access">
+                  <option value="">All Roles</option>
+                  <option value="employee">employee</option>
+                  <option value="admin">admin</option>
+                </select>
+              </div>
+
+              <div class="filter-buttons">
+                <button id="apply-user-filters-btn" class="btn btn-primary btn-sm">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="icon-xs">
+                    <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+                  </svg>
+                  <span>Apply Filters</span>
+                </button>
+                <button id="clear-user-filters-btn" class="btn btn-ghost btn-sm">Clear Filters</button>
+              </div>
+            </div>
+
+            <div class="toolbar-actions">
+              <button id="export-users-csv-btn" class="btn btn-outline btn-sm">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="icon-xs">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="7 10 12 15 17 10"></polyline>
+                  <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+                <span>Export CSV</span>
+              </button>
+              <button id="open-add-user-btn" class="btn btn-primary btn-sm">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" class="icon-xs">
+                  <line x1="12" y1="5" x2="12" y2="19"></line>
+                  <line x1="5" y1="12" x2="19" y2="12"></line>
+                </svg>
+                <span>+ Add New User</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Users Table -->
+          <div class="panel-card glass-panel">
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Mobile (PK)</th>
+                    <th>Full Name</th>
+                    <th>Department</th>
+                    <th>Access Type</th>
+                    <th>Day Salary</th>
+                    <th>OT / Hr</th>
+                    <th>Total Advances</th>
+                    <th>Working Hrs</th>
+                    <th>Active Status</th>
+                    <th class="text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="users-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Cursor Pagination Bar -->
+          <div class="pagination-bar glass-panel">
+            <div class="pagination-info">
+              <span>Showing <strong id="users-count-label">0</strong> users on Page <strong id="users-page-num">1</strong></span>
+            </div>
+            <div class="pagination-controls">
+              <div class="page-size-box">
+                <label for="users-limit-select">Rows per page:</label>
+                <select id="users-limit-select">
+                  <option value="10">10</option>
+                  <option value="20" selected>20</option>
+                  <option value="50">50</option>
+                </select>
+              </div>
+              <div class="page-nav-buttons">
+                <button id="users-prev-btn" class="btn btn-outline btn-sm" disabled>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="icon-xs">
+                    <polyline points="15 18 9 12 15 6"></polyline>
+                  </svg>
+                  <span>Previous Page</span>
+                </button>
+                <button id="users-next-btn" class="btn btn-outline btn-sm" disabled>
+                  <span>Next Page</span>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="icon-xs">
+                    <polyline points="9 18 15 12 9 6"></polyline>
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODALS
+       ========================================================= -->
+
+  <!-- 1. Edit Work Entry Modal -->
+  <div id="edit-work-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="edit-work-modal-title">
+    <div class="modal-card glass-panel">
+      <div class="modal-header">
+        <div>
+          <h3 id="edit-work-modal-title" class="modal-title">Edit Work Entry</h3>
+          <p class="modal-subtitle">Modify work description or approval decision</p>
+        </div>
+        <button class="icon-btn modal-close" data-close-modal="edit-work-modal" aria-label="Close Modal">&times;</button>
+      </div>
+      <form id="edit-work-form" class="modal-body">
+        <div class="form-group">
+          <label for="edit-work-id">Work ID (Primary Key)</label>
+          <input type="text" id="edit-work-id" readonly class="input-readonly mono" />
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="edit-work-employee">Employee</label>
+            <input type="text" id="edit-work-employee" readonly class="input-readonly" />
+          </div>
+          <div class="form-group">
+            <label for="edit-work-approval">Approval Status</label>
+            <select id="edit-work-approval" required>
+              <option value="pending">pending</option>
+              <option value="approved">approved</option>
+              <option value="rejected">rejected</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="edit-work-description">Work Description</label>
+          <textarea id="edit-work-description" rows="4" required placeholder="Enter detailed work log description..."></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="edit-work-modal">Cancel</button>
+          <button type="submit" id="save-work-btn" class="btn btn-primary">Save Work Entry</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 2. Interactive Zoomable Image Lightbox / Carousel Modal -->
+  <div id="lightbox-modal" class="modal-overlay lightbox-overlay hidden" role="dialog" aria-modal="true" aria-label="Work Photos Gallery">
+    <div class="lightbox-container">
+      <div class="lightbox-topbar">
+        <div class="lightbox-meta">
+          <span id="lightbox-counter" class="status-pill pending">1 / 1</span>
+          <span id="lightbox-caption" class="lightbox-title">Work Entry Site Photos</span>
+        </div>
+        <div class="lightbox-actions">
+          <button type="button" id="lightbox-zoom-btn" class="btn btn-outline btn-xs" title="Toggle Zoom">
+            🔍 Toggle Zoom
+          </button>
+          <a id="lightbox-open-raw" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-xs">
+            Open S3 Image &nearr;
+          </a>
+          <button class="icon-btn lightbox-close-btn" data-close-modal="lightbox-modal" aria-label="Close Gallery">&times;</button>
+        </div>
+      </div>
+
+      <div class="lightbox-stage">
+        <button id="lightbox-prev-btn" class="lightbox-nav-btn prev" aria-label="Previous Image">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+        </button>
+
+        <div id="lightbox-image-wrapper" class="lightbox-image-wrapper">
+          <img id="lightbox-main-img" src="" alt="Work Entry Photo" />
+        </div>
+
+        <button id="lightbox-next-btn" class="lightbox-nav-btn next" aria-label="Next Image">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </button>
+      </div>
+
+      <div id="lightbox-thumbnails" class="lightbox-thumbnails"></div>
+    </div>
+  </div>
+
+  <!-- 3. Add New User Modal -->
+  <div id="add-user-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="add-user-modal-title">
+    <div class="modal-card glass-panel">
+      <div class="modal-header">
+        <div>
+          <h3 id="add-user-modal-title" class="modal-title">Add New User</h3>
+          <p class="modal-subtitle">Register a new field employee or portal administrator</p>
+        </div>
+        <button class="icon-btn modal-close" data-close-modal="add-user-modal" aria-label="Close Modal">&times;</button>
+      </div>
+      <form id="add-user-form" class="modal-body">
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="add-user-mobile">Mobile Number (PK) *</label>
+            <input type="number" id="add-user-mobile" placeholder="e.g. 7708094885" required min="1000000000" max="999999999999999" />
+          </div>
+          <div class="form-group">
+            <label for="add-user-name">Full Name *</label>
+            <input type="text" id="add-user-name" placeholder="e.g. Arun" required />
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="add-user-department">Department *</label>
+            <input type="text" id="add-user-department" list="department-suggestions" placeholder="e.g. Management" required />
+          </div>
+          <div class="form-group">
+            <label for="add-user-access">Access Type *</label>
+            <select id="add-user-access" required>
+              <option value="employee" selected>employee</option>
+              <option value="admin">admin</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="add-user-day-salary">Day Salary (&#8377;) *</label>
+            <input type="number" id="add-user-day-salary" placeholder="e.g. 1200" required min="0" step="any" />
+          </div>
+          <div class="form-group">
+            <label for="add-user-ot-salary">OT Salary Per Hour (&#8377;) *</label>
+            <input type="number" id="add-user-ot-salary" placeholder="e.g. 120" required min="0" step="any" />
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="add-user-total-advances">Total Advances (&#8377;) *</label>
+            <input type="number" id="add-user-total-advances" placeholder="e.g. 5000" value="0" required min="0" step="any" />
+          </div>
+          <div class="form-group">
+            <label for="add-user-working-hours">Working Hours (Per Day) *</label>
+            <input type="number" id="add-user-working-hours" placeholder="e.g. 8" value="8" required min="1" max="24" step="any" />
+          </div>
+        </div>
+
+        <!-- Dynamically shown only when accessType === 'admin' -->
+        <div id="add-user-password-group" class="form-group hidden">
+          <label for="add-user-password">Admin Portal Password *</label>
+          <input type="password" id="add-user-password" placeholder="Set initial password for admin login" />
+          <span class="form-help">Required when creating an account with <code>admin</code> accessType.</span>
+        </div>
+
+        <div class="form-group">
+          <label class="checkbox-row">
+            <input type="checkbox" id="add-user-active" checked />
+            <span>Account is Active (<code>isActive: true</code>)</span>
+          </label>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="add-user-modal">Cancel</button>
+          <button type="submit" id="create-user-submit-btn" class="btn btn-primary">Create User</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 4. Edit User Modal -->
+  <div id="edit-user-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="edit-user-modal-title">
+    <div class="modal-card glass-panel">
+      <div class="modal-header">
+        <div>
+          <h3 id="edit-user-modal-title" class="modal-title">Edit User Profile</h3>
+          <p class="modal-subtitle">Update employee details, salary structure, advances, role, or status</p>
+        </div>
+        <button class="icon-btn modal-close" data-close-modal="edit-user-modal" aria-label="Close Modal">&times;</button>
+      </div>
+      <form id="edit-user-form" class="modal-body">
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="edit-user-mobile">Mobile Number (PK)</label>
+            <input type="number" id="edit-user-mobile" readonly class="input-readonly mono" />
+          </div>
+          <div class="form-group">
+            <label for="edit-user-name">Full Name *</label>
+            <input type="text" id="edit-user-name" required />
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="edit-user-department">Department *</label>
+            <input type="text" id="edit-user-department" list="department-suggestions" required />
+          </div>
+          <div class="form-group">
+            <label for="edit-user-access">Access Type *</label>
+            <select id="edit-user-access" required>
+              <option value="employee">employee</option>
+              <option value="admin">admin</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="edit-user-day-salary">Day Salary (&#8377;) *</label>
+            <input type="number" id="edit-user-day-salary" placeholder="e.g. 1200" required min="0" step="any" />
+          </div>
+          <div class="form-group">
+            <label for="edit-user-ot-salary">OT Salary Per Hour (&#8377;) *</label>
+            <input type="number" id="edit-user-ot-salary" placeholder="e.g. 120" required min="0" step="any" />
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="edit-user-total-advances">Total Advances (&#8377;) *</label>
+            <input type="number" id="edit-user-total-advances" placeholder="e.g. 5000" required min="0" step="any" />
+          </div>
+          <div class="form-group">
+            <label for="edit-user-working-hours">Working Hours (Per Day) *</label>
+            <input type="number" id="edit-user-working-hours" placeholder="e.g. 8" required min="1" max="24" step="any" />
+          </div>
+        </div>
+
+        <!-- Dynamically shown when accessType === 'admin' in Edit User -->
+        <div id="edit-user-password-group" class="form-group hidden">
+          <label for="edit-user-password">New Admin Password (Optional)</label>
+          <input type="password" id="edit-user-password" placeholder="Leave blank to keep existing password, or enter new password" />
+          <span class="form-help">Provide a password when promoting an employee to <code>admin</code> or resetting admin credentials.</span>
+        </div>
+
+        <div class="form-group">
+          <label class="checkbox-row">
+            <input type="checkbox" id="edit-user-active" />
+            <span>Account is Active (<code>isActive: true</code>)</span>
+          </label>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="edit-user-modal">Cancel</button>
+          <button type="submit" id="save-user-submit-btn" class="btn btn-primary">Update User</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
